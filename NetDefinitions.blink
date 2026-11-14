@@ -5,13 +5,13 @@ option ClientOutput = "src/Net/Client.luau"
 struct packet {
     Net: string,
     Event: string,
-    Args: buffer?,
+    Args: buffer(0..16000000)?,
 }
 
 function RemoteFunction {
     Yield: Coroutine,
     Data: packet,
-    Return: buffer?,
+    Return: buffer(0..16000000)?,
 }
 
 event ServerEvent {

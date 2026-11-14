@@ -163,11 +163,13 @@ local function ReadFUNCTION_DATA_RemoteFunction(): ({ Net: string, Event: string
 	Length = buffer.readu16(RecieveBuffer, BLOCK_START + 2)
 	Value.Event = buffer.readstring(RecieveBuffer, Read(Length), Length)
 	if buffer.readu8(RecieveBuffer, BLOCK_START + 4) == 1 then
-		-- Read BLOCK: 2 bytes
-		local BLOCK_START = Read(2)
-		Length = buffer.readu16(RecieveBuffer, BLOCK_START + 0)
+		-- Read BLOCK: 4 bytes
+		local BLOCK_START = Read(4)
+		Length = buffer.readu32(RecieveBuffer, BLOCK_START + 0)
 		Value.Args = buffer.create(Length)
 		buffer.copy(Value.Args, 0, RecieveBuffer, Read(Length), Length)
+		if buffer.len(Value.Args) < 0 then error(`Expected size of "Value.Args" to be larger than 0, got {buffer.len(Value.Args)} instead.`) end
+		if buffer.len(Value.Args) > 16000000 then error(`Expected size of "Value.Args" to be smaller than 16000000, got {buffer.len(Value.Args)} instead.`) end
 	end
 	return Value
 end
@@ -180,10 +182,10 @@ local function WriteFUNCTION_RETURN_RemoteFunction(Value: buffer?, InvocationIde
 	buffer.writeu8(SendBuffer, BLOCK_START + 2, 1)
 	buffer.writeu8(SendBuffer, BLOCK_START + 3, Value ~= nil and 1 or 0)
 	if Value ~= nil then
-		-- Allocate BLOCK: 2 bytes
-		local BLOCK_START = Allocate(2)
+		-- Allocate BLOCK: 4 bytes
+		local BLOCK_START = Allocate(4)
 		local Length = buffer.len(Value)
-		buffer.writeu16(SendBuffer, BLOCK_START + 0, Length)
+		buffer.writeu32(SendBuffer, BLOCK_START + 0, Length)
 		Allocate(Length)
 		buffer.copy(SendBuffer, SendOffset, Value, 0, Length)
 	end
@@ -202,11 +204,13 @@ local function ReadEVENT_ServerEvent(): ({ Net: string, Event: string, Args: buf
 		Length = buffer.readu16(RecieveBuffer, BLOCK_START + 2)
 		Value.Event = buffer.readstring(RecieveBuffer, Read(Length), Length)
 		if buffer.readu8(RecieveBuffer, BLOCK_START + 4) == 1 then
-			-- Read BLOCK: 2 bytes
-			local BLOCK_START = Read(2)
-			Length = buffer.readu16(RecieveBuffer, BLOCK_START + 0)
+			-- Read BLOCK: 4 bytes
+			local BLOCK_START = Read(4)
+			Length = buffer.readu32(RecieveBuffer, BLOCK_START + 0)
 			Value.Args = buffer.create(Length)
 			buffer.copy(Value.Args, 0, RecieveBuffer, Read(Length), Length)
+			if buffer.len(Value.Args) < 0 then error(`Expected size of "Value.Args" to be larger than 0, got {buffer.len(Value.Args)} instead.`) end
+			if buffer.len(Value.Args) > 16000000 then error(`Expected size of "Value.Args" to be smaller than 16000000, got {buffer.len(Value.Args)} instead.`) end
 		end
 	end
 	return Value
@@ -230,10 +234,10 @@ local function WriteEVENT_ClientEvent(Value: { Net: string, Event: string, Args:
 		buffer.writestring(SendBuffer, SendOffset, Value.Event, Length)
 		buffer.writeu8(SendBuffer, BLOCK_START + 4, Value.Args ~= nil and 1 or 0)
 		if Value.Args ~= nil then
-			-- Allocate BLOCK: 2 bytes
-			local BLOCK_START = Allocate(2)
+			-- Allocate BLOCK: 4 bytes
+			local BLOCK_START = Allocate(4)
 			local Length = buffer.len(Value.Args)
-			buffer.writeu16(SendBuffer, BLOCK_START + 0, Length)
+			buffer.writeu32(SendBuffer, BLOCK_START + 0, Length)
 			Allocate(Length)
 			buffer.copy(SendBuffer, SendOffset, Value.Args, 0, Length)
 		end
@@ -312,7 +316,7 @@ Reliable.OnServerEvent:Connect(function(Player: Player, Buffer: buffer, Instance
 	RecieveInstances = Instances
 	RecieveInstanceCursor = 0
 	local Size = buffer.len(RecieveBuffer)
-	
+
 	if Size > MAX_BUFFER_SIZE then
 		return warn("[Blink]: Received buffer exceeded maximum size of 1MB, ignoring packet.")
 	end
@@ -354,7 +358,7 @@ Unreliable.OnServerEvent:Connect(function(Player: Player, Buffer: buffer, Instan
 	RecieveInstances = Instances
 	RecieveInstanceCursor = 0
 	local Size = buffer.len(RecieveBuffer)
-	
+
 	if Size > MAX_BUFFER_SIZE then
 		return warn("[Blink]: Received buffer exceeded maximum size of 1MB, ignoring packet.")
 	end
