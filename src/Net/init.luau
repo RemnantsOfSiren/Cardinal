@@ -163,66 +163,72 @@ end
 
 if IsServer then
 	Net.RemoteFunction.On(function(Player: Player, Packet)
-		local Args = Packet.Args
-		local EventName = Packet.Event
-		local BridgeName = Packet.Net
+		if Packet then
+			local Args = Packet.Args
+			local EventName = Packet.Event
+			local BridgeName = Packet.Net
 
-		local _Bridge = Bridges[BridgeName]
+			local _Bridge = Bridges[BridgeName]
 
-		if not _Bridge then
-			return nil
-		end
+			if not _Bridge then
+				return nil
+			end
 
-		local _Event = _Bridge._Events[EventName]
+			local _Event = _Bridge._Events[EventName]
 
-		local _Args = if Args then Dynamo.Deserialize1(Args) else nil
+			local _Args = if Args then Dynamo.Deserialize1(Args) else nil
 
-		if _Event and _Event._Invoke and _Args then
-			return Dynamo.Serialize1(_Event._Invoke(Player, unpack(_Args)))
+			if _Event and _Event._Invoke and _Args then
+				return Dynamo.Serialize1(_Event._Invoke(Player, unpack(_Args)))
+			end
 		end
 
 		return nil
 	end)
 
 	Net.ServerEvent.On(function(Player, Packet)
-		local Args = Packet.Args
-		local EventName = Packet.Event
-		local BridgeName = Packet.Net
+		if Packet then
+			local Args = Packet.Args
+			local EventName = Packet.Event
+			local BridgeName = Packet.Net
 
-		local _Bridge = Bridges[BridgeName]
+			local _Bridge = Bridges[BridgeName]
 
-		if not _Bridge then
-			return
-		end
+			if not _Bridge then
+				return
+			end
 
-		local _Event = _Bridge._Events[EventName]
+			local _Event = _Bridge._Events[EventName]
 
-		local _Args = if Args then Dynamo.Deserialize1(Args) else nil
+			local _Args = if Args then Dynamo.Deserialize1(Args) else nil
 
-		if _Event and #_Event._Connections > 0 then
-			for _, Callback in pairs(_Event._Connections) do
-				task.spawn(Callback, Player, unpack(_Args))
+			if _Event and #_Event._Connections > 0 then
+				for _, Callback in pairs(_Event._Connections) do
+					task.spawn(Callback, Player, unpack(_Args))
+				end
 			end
 		end
 	end)
 else
 	Net.ClientEvent.On(function(Packet)
-		local Args = Packet.Args
-		local EventName = Packet.Event
-		local BridgeName = Packet.Net
+		if Packet then
+			local Args = Packet.Args
+			local EventName = Packet.Event
+			local BridgeName = Packet.Net
 
-		local _Bridge = Bridges[BridgeName]
+			local _Bridge = Bridges[BridgeName]
 
-		if not _Bridge then
-			return
-		end
+			if not _Bridge then
+				return
+			end
 
-		local _Event = _Bridge._Events[EventName]
-		local _Args = if Args then Dynamo.Deserialize1(Args) else nil
+			local _Event = _Bridge._Events[EventName]
+			local _Args = if Args then Dynamo.Deserialize1(Args) else nil
 
-		if _Event and #_Event._Connections > 0 then
-			for _, Callback in pairs(_Event._Connections) do
-				task.spawn(Callback, unpack(_Args))
+			if _Event and #_Event._Connections > 0 then
+				for _, Callback in pairs(_Event._Connections) do
+					task.spawn(Callback, unpack(_Args))
+				end
 			end
 		end
 	end)

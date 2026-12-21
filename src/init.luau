@@ -269,10 +269,11 @@ Dependencies
 ================================================================================
 ]]
 local Net = require("@self/Net")
-local Trove = require("./Trove") :: { [any]: any }
-local Dynamo = require("./Dynamo") :: { [any]: any }
-local Signal = require("./Signal") :: { [any]: any }
-local Promise = require("./Promise") :: { [any]: any }
+local Trove = require("./Trove")
+local Dynamo = require("./Dynamo")
+local Signal = require("./Signal")
+local Promise = require("./Promise")
+
 
 --[[
 ================================================================================
