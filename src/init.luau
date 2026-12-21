@@ -355,7 +355,7 @@ Variables
 local IsServer = RunService:IsServer()
 local IsStudio = RunService:IsStudio()
 
-local Cleaner = Trove.new()
+local Cleaner = Trove.new() :: any
 
 local EventLog: { [string]: { Packet } } = {
 	["PlayerAdded"] = {},
@@ -367,7 +367,9 @@ local Connection = {}
 
 local Loaded = {}
 local Started = false
-local CachedNets = if not IsServer then {} else nil
+local CachedNets = if not IsServer then {} :: {
+	[string]: any
+} else nil
 
 local SignalMarker = newproxy(true)
 getmetatable(SignalMarker).__tostring = function()
@@ -617,6 +619,8 @@ return {
 				end
 			end)
 		end
+
+		return Promise.resolve(`Custom lifecycle '{Name}' was added`)
 	end,
 
 	CreateSignal = (if IsServer
