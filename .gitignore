@@ -2,3 +2,4 @@ build
 sourcemap.json
 Packages
 wally.lock
+*.rbxm

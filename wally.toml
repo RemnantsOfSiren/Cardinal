@@ -4,7 +4,7 @@ version = "2.0.8"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
 description = "A simple Framework, more like module loader, for creating Roblox games. Uses Libraries like Dynamo, Blink, Promise, Signal, and Trove; credit to their original owners."
-exclude = ["build", "NetDefinitions.blink", "test.project.json", "rokit.toml", "selene.toml", "test", "cardinal.rbxm"]
+exclude = ["build", "NetDefinitions.blink", "test.project.json", "release.project.json", "rokit.toml", "selene.toml", "test", "cardinal.rbxm"]
 
 [place]
 shared-packages = "game.ReplicatedStorage.Packages"
