@@ -14,18 +14,27 @@
 --[=[
 	@prop Name? string
 	@within Service
-	@within Controller
-	Name of the Service/Controller.
+	Name of the Service. Defaults to the ModuleScript's name.
 ]=]
 --[=[
 	@prop Priority? number
 	@within Service
+	Priority of the Service. Higher priorities are initialized and started first.
+]=]
+--[=[
+	@prop Name? string
 	@within Controller
-	Priority of the Service/Controller.
+	Name of the Controller. Defaults to the ModuleScript's name.
+]=]
+--[=[
+	@prop Priority? number
+	@within Controller
+	Priority of the Controller. Higher priorities are initialized and started first.
 ]=]
 --[=[
 	@prop Client? {[string]: (self: self, Player: Player, ...) -> nil | () -> nil } | nil
 	@within Service
+	Members exposed to clients. Functions become remote calls, `Cardinal.CreateSignal()` creates a [RemoteSignal] and `Cardinal.CreateProperty(Value)` creates a [RemoteProperty].
 ]=]
 --[=[
 	@method OnInit?
@@ -40,11 +49,13 @@
 --[=[
 	@method OnPlayerAdded?
 	@within Service
+	@param Player Player
 	Fires when a Player is added.
 ]=]
 --[=[
 	@method OnPlayerRemoving?
 	@within Service
+	@param Player Player
 	Fires when a Player is removed.
 ]=]
 --[=[
@@ -251,7 +262,7 @@
 		print("Heartbeats stepping...")
 	end
 
-	return Service
+	return Controller
 	```
 ]=]
 
@@ -480,80 +491,94 @@ end
 --[=[
 	@function Load
 	@within Cardinal
-	@param Parent: Instance
+	@param Parent Instance
 	@param LoadOptions { Deep: boolean?, Predicate: ((ModuleScript) -> boolean)?, Exclusions: { string }? }?
 	@return Promise<string>
-	Loads a ModuleScript into the Loader. 
+	Loads the ModuleScripts under `Parent` into the Loader. Call it before [Cardinal.Start]: once started, the returned Promise rejects.
 
 	LoadOptions:
 
-	Deep is an optional boolean that will determine if the Loader should load all ModuleScripts in the Parent's descendants.
-	
-	Predicate is an optional function that will be used to determine if the ModuleScript should be loaded.
-	
-	Exclusions is an optional table of strings that will be used to exclude certain ModuleScripts from being loaded.
+	- `Deep` loads every ModuleScript among the Parent's descendants instead of only its children.
+	- `Predicate` is called with each ModuleScript; only those it returns `true` for are loaded.
+	- `Exclusions` skips any ModuleScript whose name contains one of these strings (case insensitive).
 ]=]
 
 --[=[
 	@function Start
 	@within Cardinal
-	@param Options: { ServicePromise: boolean?, Timeout: number? }?
+	@param Options { ServicePromise: boolean?, Timeout: number? }?
 	@return Promise<string>
-	Starts the Loader, initializing and starting all services/controllers.
+	Starts the Loader, initializing and then starting all services/controllers in order of `Priority` (highest first).
+
 	Options:
-		ServicePromise is an optional boolean that will determine if the client callback functions should return a Promise.
-		Timeout is an optional number that will determine the timeout for the initialization and starting of the services/controllers.
+
+	- `ServicePromise` makes client-side service functions, and [RemoteProperty.OnReady], return a Promise instead of yielding.
+	- `Timeout` is how many seconds a module's `OnInit`/`OnStart` may take before a warning is printed. Defaults to `10`.
 ]=]
 
 --[=[
 	@function UpdateConfig
 	@within Cardinal
-	@param Name: "SerInstanceSerialization" | "DoMapCompute" | "InstanceRefMode" | "UseQuaternion" | "QuantizedScaleMin" | "QuantizedScaleMax"
-	@param Value: any
+	@param Name "SerInstanceSerialization" | "DoMapCompute" | "InstanceRefMode" | "UseQuaternion" | "QuantizedScaleMin" | "QuantizedScaleMax"
+	@param Value any
+	Sets one of the Dynamo serialization constants that Cardinal uses for network traffic. Any other `Name` prints a warning and changes nothing.
+
+	Use the same values on the server and the client, and set them before any network traffic is sent.
 ]=]
 
 --[=[
 	@function GetService
 	@within Cardinal
-	@param Name: string
+	@param Name string
 	@return table | nil
 	@client
-	Gets a service from the Loader by name (client only, and case sensitive).
+	Gets a service's `Client` members by name (client only, and case sensitive).
 ]=]
 
 --[=[
 	@function CreateSignal
 	@within Cardinal
 	@return SignalMarker
-	Flags that a new "Remote" Signal should be made
+	@server
+	Marks a member of a Service's `Client` table to become a [RemoteSignal] when Cardinal starts.
 ]=]
 
 --[=[
 	@function CreateProperty
 	@within Cardinal
+	@param InitialValue any
 	@return PropertyMarker
-	Flags that a new "Remote" Signal should be made
+	@server
+	Marks a member of a Service's `Client` table to become a [RemoteProperty], starting at `InitialValue`, when Cardinal starts.
 ]=]
 
 --[=[
 	@function OnStart
 	@within Cardinal
 	@return Promise<nil>
-	@yields
-	Waits for the Loader to start.
+	Returns a Promise that resolves once the Loader has started.
 ]=]
 
 --[=[
 	@function AddCustomLifecycle
 	@within Cardinal
-	@param Name: string
-	@param Signal: any
-	Adds a custom lifecycle event to the Loader. This will allow you to add custom events that can be used in your services/controllers.
+	@param Name string
+	@param Signal any
+	Adds a custom lifecycle event to the Loader. Whenever `Signal` fires, each loaded module's `On<Name>` (or `<Name>`) method is called with the arguments it fired with.
+
+	A `BindToClose` lifecycle is built in on the server.
 ]=]
 
 --[=[
-	@class Cardinal	
-	The main driver functions for Cardinal
+	@prop Player Player?
+	@within Cardinal
+	@client
+	The LocalPlayer on the client; `nil` on the server.
+]=]
+
+--[=[
+	@class Cardinal
+	The main driver functions for Cardinal.
 ]=]
 
 --[[

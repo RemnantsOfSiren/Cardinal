@@ -3,7 +3,9 @@
 
 --[=[
     @class RemoteSignal
-    A class that represents a signal that can be used to comminucate between the server and the client.
+    A signal for communicating between the server and the client.
+
+    Create one on the server by putting `Cardinal.CreateSignal()` in a Service's `Client` table. Clients reach it through `Cardinal.GetService`.
 ]=]
 
 --[=[
@@ -12,7 +14,17 @@
     @param Net ServerNet | ClientNet
     @param Name string
     @return RemoteSignal
-    Creates a new RemoteSignal object.
+    @private
+    Creates a new RemoteSignal object. Cardinal calls this for you.
+]=]
+
+--[=[
+    @method Connect
+    @within RemoteSignal
+    @param Callback (Player: Player, ...any) -> ()
+    @return RBXScriptConnection
+    @server
+    Connects a function that runs whenever a client fires the signal.
 ]=]
 
 --[=[
@@ -20,8 +32,26 @@
     @within RemoteSignal
     @param Callback (...any) -> ()
     @return RBXScriptConnection
+    @client
+    Connects a function that runs whenever the server fires the signal.
+]=]
 
-    Connects a function to the signal.
+--[=[
+    @method Once
+    @within RemoteSignal
+    @param Callback (Player: Player, ...any) -> ()
+    @return RBXScriptConnection
+    @server
+    Connects a function that runs only the next time a client fires the signal.
+]=]
+
+--[=[
+    @method Once
+    @within RemoteSignal
+    @param Callback (...any) -> ()
+    @return RBXScriptConnection
+    @client
+    Connects a function that runs only the next time the server fires the signal.
 ]=]
 
 --[=[
@@ -59,7 +89,14 @@
     @param ... any
     @return nil
     @client
-    Fires the signal to the specified players.
+    Fires the signal to the server.
+]=]
+
+--[=[
+    @method Destroy
+    @within RemoteSignal
+    @return nil
+    Clears the RemoteSignal. Do not use it afterwards.
 ]=]
 
 local RemoteSignal = {}

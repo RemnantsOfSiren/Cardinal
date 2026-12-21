@@ -23,7 +23,9 @@ end
 
 --[=[
     @class RemoteProperty
-    A class that represents a property that can be used to communicate between the server and the client.
+    A value the server keeps for each player and replicates to that player's client.
+
+    Create one on the server by putting `Cardinal.CreateProperty(InitialValue)` in a Service's `Client` table. Clients reach it through `Cardinal.GetService`.
 ]=]
 
 --[=[
@@ -33,27 +35,59 @@ end
     @param Name string
     @param InitialValue any
     @return RemoteProperty
-    Creates a new RemoteProperty object.
+    @private
+    Creates a new RemoteProperty object. Cardinal calls this for you.
 ]=]
 
 --[=[
     @method Observe
     @within RemoteProperty
-    @param Callback (Player, ...any) -> ()
+    @param Callback (Player: Player, Value: any) -> ()
     @return RBXScriptConnection
     @server
-
-    Connects a function to the signal.
+    Calls `Callback` right away with each player's current value, then again whenever a player's value is sent to them.
 ]=]
 
 --[=[
     @method Observe
     @within RemoteProperty
-    @param Callback (...any) -> ()
+    @param Callback (Value: any) -> ()
     @return RBXScriptConnection
     @client
+    Calls `Callback` right away with the current value, then again on every change.
+]=]
 
-    Connects a function to the signal.
+--[=[
+    @method Connect
+    @within RemoteProperty
+    @param Callback (Value: any) -> ()
+    @return RBXScriptConnection
+    @client
+    Connects a function that runs whenever the value changes. The first connection tells the server this client is ready to receive the value.
+]=]
+
+--[=[
+    @method Get
+    @within RemoteProperty
+    @return any
+    @client
+    Returns the current value.
+]=]
+
+--[=[
+    @method IsReady
+    @within RemoteProperty
+    @return boolean
+    Returns whether the property is ready. On the client this is `true` after the first [RemoteProperty.Connect] or [RemoteProperty.Observe]; on the server it is always `true`.
+]=]
+
+--[=[
+    @method OnReady
+    @within RemoteProperty
+    @return Promise?
+    @client
+    @yields
+    Waits until the property is ready. When `ServicePromise` is enabled in [Cardinal.Start], it returns a Promise instead of yielding.
 ]=]
 
 --[=[
@@ -63,8 +97,7 @@ end
     @param Value any
     @return nil
     @server
-    
-    Sets the value of the property for the specified players.
+    Sets the value of the property for the specified players. A player whose client is not ready yet gets the value once it is.
 ]=]
 
 --[=[
@@ -73,8 +106,7 @@ end
     @param Value any
     @return nil
     @server
-
-    Sets the value of the property for all players.
+    Sets the value of the property for all players, and the starting value for players who join later.
 ]=]
 
 --[=[
@@ -83,8 +115,14 @@ end
     @param Player Player
     @return any
     @server
-
     Gets the value of the property for the specified player.
+]=]
+
+--[=[
+    @method Destroy
+    @within RemoteProperty
+    @return nil
+    Disconnects and clears the RemoteProperty. Do not use it afterwards.
 ]=]
 
 local RemoteProperty = {}
